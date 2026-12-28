@@ -84,6 +84,53 @@ async function handleApi(request, response, url) {
     return sendJson(response, 200, rows[0]);
   }
 
+  if (request.method === 'GET' && url.pathname === '/api/dashboard') {
+    const userId = Number(url.searchParams.get('user_id') || 1);
+    const skillId = Number(url.searchParams.get('skill_id') || 1);
+    const minimumProficiency = Number(url.searchParams.get('min_proficiency') || 3);
+    const sharedInterestsOnly = url.searchParams.get('shared_interests_only') === '1';
+    if (![userId, skillId, minimumProficiency].every(Number.isInteger) || userId < 1 || skillId < 1 || minimumProficiency < 1 || minimumProficiency > 5) {
+      return sendJson(response, 400, { error: 'User and skill IDs must be positive integers; min_proficiency must be 1–5.' });
+    }
+    const { rows } = await pool.query(
+      `WITH match_rows AS (
+         SELECT * FROM find_skill_matches($1, $2, $3)
+       ), match_summary AS (
+         SELECT count(*)::bigint AS match_count,
+                coalesce(round(avg(match_score), 1), 0) AS average_match_score,
+                coalesce(max(match_score), 0) AS top_match_score,
+                count(*) FILTER (WHERE shared_interests > 0)::bigint AS shared_interest_matches
+           FROM match_rows
+          WHERE NOT $4::boolean OR shared_interests > 0
+       ), request_summary AS (
+         SELECT count(*) FILTER (WHERE status = 'pending')::bigint AS pending_requests,
+                count(*) FILTER (WHERE status = 'accepted')::bigint AS accepted_requests,
+                count(*) FILTER (WHERE status = 'completed')::bigint AS completed_requests
+           FROM mentorship_requests
+          WHERE requester_id = $1 OR mentor_id = $1
+       ), connection_summary AS (
+         SELECT count(*) FILTER (WHERE status IN ('pending','accepted'))::bigint AS connection_count,
+                count(*) FILTER (WHERE status = 'accepted')::bigint AS accepted_connections,
+                count(*) FILTER (WHERE status = 'pending')::bigint AS pending_connections
+           FROM connections
+          WHERE user_low_id = $1 OR user_high_id = $1
+       )
+       SELECT u.user_id, u.display_name, e.skill_count, e.interest_count,
+              (SELECT count(*)::bigint FROM user_skills us WHERE us.user_id = u.user_id AND us.is_mentor) AS mentor_skill_count,
+              ms.match_count, ms.average_match_score, ms.top_match_score, ms.shared_interest_matches,
+              rs.pending_requests, rs.accepted_requests, rs.completed_requests,
+              cs.connection_count, cs.accepted_connections, cs.pending_connections
+         FROM users u
+         JOIN v_user_engagement e USING (user_id)
+         CROSS JOIN match_summary ms
+         CROSS JOIN request_summary rs
+         CROSS JOIN connection_summary cs
+        WHERE u.user_id = $1 AND u.is_active`,
+      [userId, skillId, minimumProficiency, sharedInterestsOnly]);
+    if (!rows[0]) return sendJson(response, 404, { error: 'Active profile not found.' });
+    return sendJson(response, 200, rows[0]);
+  }
+
   if (request.method === 'PATCH' && url.pathname === '/api/profile') {
     const body = await readBody(request);
     const userId = Number(body.user_id || 1);
@@ -126,7 +173,7 @@ async function handleApi(request, response, url) {
          ) shared ON true
         WHERE NOT $4::boolean OR fm.shared_interests > 0
         ORDER BY fm.match_score DESC, fm.proficiency DESC, fm.candidate_id
-        LIMIT 12`, [requesterId, skillId, minimumProficiency, sharedInterestsOnly]);
+        LIMIT 50`, [requesterId, skillId, minimumProficiency, sharedInterestsOnly]);
     return sendJson(response, 200, rows);
   }
 

@@ -31,6 +31,7 @@ Open [http://localhost:3000](http://localhost:3000). Change `USER` and `PASSWORD
 ## What the demo does
 
 - Loads the demo profile (seed user 1), profile skills, connection count, and recent mentorship requests from PostgreSQL.
+- Calculates dashboard KPIs from the current database state: profile skills and mentor skills, accepted and pending connections, request status totals, exact qualified mentor count, average match score, and shared-interest matches. The connection bar shows the accepted share of active connections.
 - Populates skill chips from the database and shows popular skills using request demand.
 - Calls `find_skill_matches()` for mentor discovery. SQL filters active mentors by proficiency, excludes the requester and already accepted connections, and scores proficiency plus shared interests.
 - Applies minimum proficiency and shared-interest filters to the database query, and toggles the six highest-ranked matches.
@@ -47,6 +48,7 @@ This is an interview/demo app, not a production service. It uses demo user ID 1 
 | --- | --- |
 | `GET /api/health` | Check API and database connectivity |
 | `GET /api/profile?user_id=1` | Profile and engagement counts |
+| `GET /api/dashboard?user_id=1&skill_id=17&min_proficiency=3` | Database-derived profile, connection, request, and full match summary metrics |
 | `PATCH /api/profile` | Update the demo profile's name, headline, and location |
 | `GET /api/skills` | Skill catalog |
 | `POST /api/user-skills` | Add or update demo user skill proficiency, years, and mentor status |

@@ -14,6 +14,7 @@ let minProficiency = 3;
 let sharedInterestsOnly = false;
 let showAllActivity = false;
 let currentProfile = null;
+let dashboardMetrics = null;
 
 async function api(url, options) {
   const response = await fetch(url, options);
@@ -46,7 +47,23 @@ function renderProfile(profile) {
   document.querySelectorAll('.avatar-me').forEach(avatar => avatar.textContent = initials(profile.display_name));
   document.querySelector('#skillCount').textContent = profile.skill_count;
   document.querySelector('#connectionCount').textContent = profile.connection_count;
-  document.querySelector('#connectionProgress').style.width = `${Math.min(100, Number(profile.connection_count) * 12)}%`;
+  document.querySelector('#skillBreakdown').textContent = `${profile.interest_count} interests on your profile`;
+}
+
+function renderDashboardMetrics(metrics) {
+  dashboardMetrics = metrics;
+  document.querySelector('#skillCount').textContent = metrics.skill_count;
+  document.querySelector('#skillBreakdown').textContent = `${metrics.interest_count} interests · ${metrics.mentor_skill_count} mentor skill${Number(metrics.mentor_skill_count) === 1 ? '' : 's'}`;
+  document.querySelector('#connectionCount').textContent = metrics.connection_count;
+  document.querySelector('#connectionBreakdown').textContent = `${metrics.accepted_connections} accepted · ${metrics.pending_connections} pending`;
+  const acceptedShare = Number(metrics.connection_count) ? Number(metrics.accepted_connections) / Number(metrics.connection_count) * 100 : 0;
+  document.querySelector('#connectionProgress').style.width = `${acceptedShare}%`;
+  document.querySelector('#connectionProgress').title = `${acceptedShare.toFixed(0)}% of active connections are accepted`;
+  document.querySelector('#pendingRequestCount').textContent = metrics.pending_requests;
+  document.querySelector('#acceptedRequestCount').textContent = metrics.accepted_requests;
+  document.querySelector('#completedRequestCount').textContent = metrics.completed_requests;
+  document.querySelector('#navMatchCount').textContent = metrics.match_count;
+  document.querySelector('#navRequestCount').textContent = metrics.pending_requests;
 }
 
 function renderSkills() {
@@ -63,8 +80,16 @@ function renderSkills() {
 
 function renderMatches() {
   const filtered = activeFilter === 'top' ? matches.slice(0, 6) : matches;
-  document.querySelector('#matchCount').textContent = filtered.length;
-  document.querySelector('#matchTabCount').textContent = filtered.length;
+  const matchCount = dashboardMetrics ? Number(dashboardMetrics.match_count) : matches.length;
+  const visibleCount = activeFilter === 'top' ? Math.min(6, matchCount) : matchCount;
+  document.querySelector('#matchCount').textContent = matchCount;
+  document.querySelector('#matchTabCount').textContent = visibleCount;
+  if (dashboardMetrics) {
+    const sharedCount = Number(dashboardMetrics.shared_interest_matches);
+    document.querySelector('#matchBreakdown').textContent = matchCount
+      ? `${Number(dashboardMetrics.average_match_score).toFixed(0)}% average fit · ${sharedCount} share interests`
+      : 'No mentors meet these filters';
+  }
   document.querySelector('#matchAvatars').innerHTML = filtered.slice(0, 3).map((person, index) => `<span class="avatar ${['ava-lilac','ava-peach','ava-blue'][index]}" title="${escapeHtml(person.candidate_name)}">${initials(person.candidate_name)}</span>`).join('');
   if (!filtered.length) {
     list.innerHTML = '<div class="empty-state"><b>No mentor matches found</b>Try lowering the proficiency filter or choose another skill.</div>';
@@ -103,7 +128,12 @@ async function loadMatches() {
   list.innerHTML = '<div class="empty-state"><b>Finding mentors…</b>PostgreSQL is ranking skill strength and shared interests.</div>';
   const params = new URLSearchParams({ requester_id: demoUserId, skill_id: selectedSkill.skill_id, min_proficiency: minProficiency, shared_interests_only: sharedInterestsOnly ? '1' : '0' });
   try {
-    matches = await api(`/api/matches?${params}`);
+    const [rankedMatches, metrics] = await Promise.all([
+      api(`/api/matches?${params}`),
+      api(`/api/dashboard?${new URLSearchParams({ user_id: demoUserId, skill_id: selectedSkill.skill_id, min_proficiency: minProficiency, shared_interests_only: sharedInterestsOnly ? '1' : '0' })}`)
+    ]);
+    matches = rankedMatches;
+    renderDashboardMetrics(metrics);
     renderMatches();
   } catch (error) {
     list.innerHTML = `<div class="empty-state"><b>Could not load matches</b>${escapeHtml(error.message)}</div>`;

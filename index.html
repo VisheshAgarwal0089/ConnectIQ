@@ -17,9 +17,9 @@
       <a class="brand" href="#top" aria-label="ConnectIQ home"><span class="brand-mark">c<span>i</span></span><span>connect<span class="brand-iq">iq</span></span></a>
       <div class="workspace-label">WORKSPACE</div>
       <nav aria-label="Main navigation">
-        <a class="nav-item active" href="#discover"><span class="nav-icon">⌕</span>Discover <span class="nav-count">4</span></a>
+        <a class="nav-item active" href="#discover"><span class="nav-icon">⌕</span>Discover <span class="nav-count" id="navMatchCount">—</span></a>
         <a class="nav-item" href="#network" id="networkNav"><span class="nav-icon">◎</span>My network</a>
-        <a class="nav-item" href="#requests"><span class="nav-icon">↗</span>Requests <span class="notification-dot"></span></a>
+        <a class="nav-item" href="#requests"><span class="nav-icon">↗</span>Requests <span class="nav-count" id="navRequestCount">—</span></a>
         <a class="nav-item" href="#insights"><span class="nav-icon">▥</span>Insights</a>
       </nav>
       <div class="sidebar-bottom">
@@ -37,9 +37,9 @@
       </section>
 
       <section class="stats-grid" aria-label="Your network overview">
-        <article class="stat-card"><div class="stat-top"><span>Skills on your profile</span><span class="stat-icon lavender">◉</span></div><strong id="skillCount">—</strong><div class="stat-foot">Skills you can share and grow</div><div class="sparkline"><i style="height:31%"></i><i style="height:45%"></i><i style="height:39%"></i><i style="height:58%"></i><i style="height:51%"></i><i style="height:72%"></i><i style="height:66%"></i><i style="height:91%"></i></div></article>
-        <article class="stat-card"><div class="stat-top"><span>Mentor matches</span><span class="stat-icon mint">✧</span></div><strong id="matchCount">—</strong><div class="stat-foot">For your selected skill</div><div class="mini-avatars" id="matchAvatars"></div></article>
-        <article class="stat-card"><div class="stat-top"><span>Connections</span><span class="stat-icon peach">♡</span></div><strong id="connectionCount">—</strong><div class="stat-foot">Accepted and pending connections</div><div class="progress-track"><span id="connectionProgress"></span></div></article>
+        <article class="stat-card"><div class="stat-top"><span>Skills on your profile</span><span class="stat-icon lavender">◉</span></div><strong id="skillCount">—</strong><div class="stat-foot" id="skillBreakdown">Loading profile data…</div></article>
+        <article class="stat-card"><div class="stat-top"><span>Qualified mentor matches</span><span class="stat-icon mint">✧</span></div><strong id="matchCount">—</strong><div class="stat-foot" id="matchBreakdown">For your selected skill</div><div class="mini-avatars" id="matchAvatars"></div></article>
+        <article class="stat-card"><div class="stat-top"><span>Connections</span><span class="stat-icon peach">♡</span></div><strong id="connectionCount">—</strong><div class="stat-foot" id="connectionBreakdown">Loading connection data…</div><div class="progress-track" aria-label="Share of connections accepted"><span id="connectionProgress"></span></div></article>
       </section>
 
       <section class="content-grid">
@@ -55,7 +55,7 @@
         <aside class="right-column">
           <section class="search-panel"><div class="section-heading compact"><div><div class="eyebrow">SEARCH YOUR COMMUNITY</div><h2>Find your people</h2></div></div><label class="search-field"><span>⌕</span><input id="skillSearch" type="search" placeholder="Search a skill in PostgreSQL" autocomplete="off"></label><div class="popular-label">IN-DEMAND SKILLS <a href="#discover">SQL-ranked</a></div><div class="skill-chips" id="skillChips"></div><button id="searchButton" class="primary-button">Explore matches <span>→</span></button></section>
 
-          <section class="activity-panel" id="requests"><div class="section-heading compact"><div><div class="eyebrow">YOUR COMMUNITY</div><h2>Recent activity</h2></div><button class="dots" id="activityMenu" aria-label="Show all activity">···</button></div><div id="activityList"></div><button class="activity-link" id="allActivity">See all activity →</button></section>
+          <section class="activity-panel" id="requests"><div class="section-heading compact"><div><div class="eyebrow">YOUR COMMUNITY</div><h2>Recent activity</h2></div><button class="dots" id="activityMenu" aria-label="Show all activity">···</button></div><div class="request-summary" aria-label="Mentorship request totals"><div><strong id="pendingRequestCount">—</strong><span>Pending</span></div><div><strong id="acceptedRequestCount">—</strong><span>Accepted</span></div><div><strong id="completedRequestCount">—</strong><span>Completed</span></div></div><div id="activityList"></div><button class="activity-link" id="allActivity">See all activity →</button></section>
 
           <section class="tip-card"><div class="tip-top"><span>✦</span><span>PROFILE TIP</span></div><p>Make your skills stand out</p><small>Add your experience level to help us find even better matches.</small><a href="#top" id="addSkills">Update skills <span>→</span></a><div class="tip-decoration">✳</div></section>
         </aside>
