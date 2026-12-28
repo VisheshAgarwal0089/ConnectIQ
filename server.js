@@ -105,7 +105,8 @@ async function handleApi(request, response, url) {
        ), request_summary AS (
          SELECT count(*) FILTER (WHERE status = 'pending')::bigint AS pending_requests,
                 count(*) FILTER (WHERE status = 'accepted')::bigint AS accepted_requests,
-                count(*) FILTER (WHERE status = 'completed')::bigint AS completed_requests
+                count(*) FILTER (WHERE status = 'completed')::bigint AS completed_requests,
+                count(*) FILTER (WHERE status = 'declined')::bigint AS declined_requests
            FROM mentorship_requests
           WHERE requester_id = $1 OR mentor_id = $1
        ), connection_summary AS (
@@ -118,7 +119,7 @@ async function handleApi(request, response, url) {
        SELECT u.user_id, u.display_name, e.skill_count, e.interest_count,
               (SELECT count(*)::bigint FROM user_skills us WHERE us.user_id = u.user_id AND us.is_mentor) AS mentor_skill_count,
               ms.match_count, ms.average_match_score, ms.top_match_score, ms.shared_interest_matches,
-              rs.pending_requests, rs.accepted_requests, rs.completed_requests,
+              rs.pending_requests, rs.accepted_requests, rs.completed_requests, rs.declined_requests,
               cs.connection_count, cs.accepted_connections, cs.pending_connections
          FROM users u
          JOIN v_user_engagement e USING (user_id)

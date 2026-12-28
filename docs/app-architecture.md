@@ -22,7 +22,7 @@ sequenceDiagram
 
 ## Demo flow
 
-The dashboard uses seed user `1` as the requester. Skill catalog and demand chips come from PostgreSQL. Selecting a skill asks the API for matches; the API calls the database function instead of recalculating match scores in JavaScript. The filters pass a minimum proficiency and optional shared-interest requirement to SQL. The cards show the returned score, requested skill, and common interests. Request submission inserts a pending row, and the activity panel rereads that row from PostgreSQL. Profile, skill, and connection dialogs use dedicated database-backed routes.
+The dashboard uses seed user `1` (Alex Morgan, the sample administrator persona) as the requester. The demo-admin seed adds profile skills and interests, connections in accepted and pending states, and mentorship requests in several lifecycle states so the dashboard is populated on first launch. Skill catalog and demand chips come from PostgreSQL. Selecting a skill asks the API for matches; the API calls the database function instead of recalculating match scores in JavaScript. The filters pass a minimum proficiency and optional shared-interest requirement to SQL. The cards show the returned score, requested skill, and common interests. Request submission inserts a pending row, and the activity panel rereads that row from PostgreSQL. Profile, skill, and connection dialogs use dedicated database-backed routes.
 
 ## Interview talking points
 
@@ -35,4 +35,4 @@ The dashboard uses seed user `1` as the requester. Skill catalog and demand chip
 
 ## Current demo boundary
 
-This project uses a fixed demo user ID and has no authentication or access control. The sample is for local portfolio demonstrations only. A production system would need authenticated identity, authorization checks, request throttling, secret management, and operational monitoring before handling real people or being exposed publicly.
+This project uses a fixed demo user ID and has no authentication or access control. “Sample admin” describes the seeded demo persona only; it does not grant administrative permissions. The sample is for local portfolio demonstrations only. A production system would need authenticated identity, authorization checks, request throttling, secret management, and operational monitoring before handling real people or being exposed publicly.

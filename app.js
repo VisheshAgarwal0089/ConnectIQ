@@ -62,6 +62,7 @@ function renderDashboardMetrics(metrics) {
   document.querySelector('#pendingRequestCount').textContent = metrics.pending_requests;
   document.querySelector('#acceptedRequestCount').textContent = metrics.accepted_requests;
   document.querySelector('#completedRequestCount').textContent = metrics.completed_requests;
+  document.querySelector('#declinedRequestCount').textContent = metrics.declined_requests;
   document.querySelector('#navMatchCount').textContent = metrics.match_count;
   document.querySelector('#navRequestCount').textContent = metrics.pending_requests;
 }
