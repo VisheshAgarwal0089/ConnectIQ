@@ -2,10 +2,18 @@ const demoUserId = 1;
 const list = document.querySelector('#peopleList');
 const toast = document.querySelector('#toast');
 const searchInput = document.querySelector('#skillSearch');
+const profileDialog = document.querySelector('#profileDialog');
+const skillDialog = document.querySelector('#skillDialog');
+const filterDialog = document.querySelector('#filterDialog');
+const networkDialog = document.querySelector('#networkDialog');
 let skills = [];
 let selectedSkill = null;
 let matches = [];
 let activeFilter = 'all';
+let minProficiency = 3;
+let sharedInterestsOnly = false;
+let showAllActivity = false;
+let currentProfile = null;
 
 async function api(url, options) {
   const response = await fetch(url, options);
@@ -29,10 +37,24 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
 
+function renderProfile(profile) {
+  currentProfile = profile;
+  const nameParts = profile.display_name.split(/\s+/);
+  document.querySelector('#greetingName').textContent = nameParts[0];
+  document.querySelector('#profileName').textContent = nameParts.slice(0, 2).join(' ');
+  document.querySelector('#profileHeadline').textContent = profile.headline;
+  document.querySelectorAll('.avatar-me').forEach(avatar => avatar.textContent = initials(profile.display_name));
+  document.querySelector('#skillCount').textContent = profile.skill_count;
+  document.querySelector('#connectionCount').textContent = profile.connection_count;
+  document.querySelector('#connectionProgress').style.width = `${Math.min(100, Number(profile.connection_count) * 12)}%`;
+}
+
 function renderSkills() {
   const chips = document.querySelector('#skillChips');
   const featured = skills.find(skill => skill.skill_name.toLowerCase() === 'product strategy') || skills[0];
   if (!selectedSkill) selectedSkill = featured;
+  document.querySelector('#addSkillSelect').innerHTML = skills
+    .map(skill => `<option value="${skill.skill_id}">${escapeHtml(skill.skill_name)} · ${escapeHtml(skill.category)}</option>`).join('');
   const popular = [...skills].sort((a, b) => Number(b.request_count || 0) - Number(a.request_count || 0) || a.skill_name.localeCompare(b.skill_name));
   const shown = [featured, ...popular.filter(skill => Number(skill.skill_id) !== Number(featured.skill_id))].slice(0, 4);
   chips.innerHTML = shown.map(skill => `<button class="skill-chip${Number(skill.skill_id) === Number(selectedSkill.skill_id) ? ' selected' : ''}" data-skill-id="${skill.skill_id}">${escapeHtml(skill.skill_name)}</button>`).join('');
@@ -40,12 +62,12 @@ function renderSkills() {
 }
 
 function renderMatches() {
-  const filtered = activeFilter === 'top' ? matches.filter(person => Number(person.match_score) >= 90) : matches;
+  const filtered = activeFilter === 'top' ? matches.slice(0, 6) : matches;
   document.querySelector('#matchCount').textContent = filtered.length;
   document.querySelector('#matchTabCount').textContent = filtered.length;
   document.querySelector('#matchAvatars').innerHTML = filtered.slice(0, 3).map((person, index) => `<span class="avatar ${['ava-lilac','ava-peach','ava-blue'][index]}" title="${escapeHtml(person.candidate_name)}">${initials(person.candidate_name)}</span>`).join('');
   if (!filtered.length) {
-    list.innerHTML = '<div class="empty-state"><b>No mentor matches found</b>Choose another skill to see more people.</div>';
+    list.innerHTML = '<div class="empty-state"><b>No mentor matches found</b>Try lowering the proficiency filter or choose another skill.</div>';
     return;
   }
   list.innerHTML = filtered.map((person, index) => {
@@ -65,10 +87,10 @@ function renderMatches() {
   list.querySelectorAll('.connect-button').forEach(button => button.addEventListener('click', async () => {
     button.disabled = true;
     try {
-      await api('/api/requests', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ requester_id: demoUserId, mentor_id: Number(button.dataset.mentorId), skill_id: selectedSkill.skill_id }) });
+      await api('/api/requests', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ requester_id: demoUserId, mentor_id: Number(button.dataset.mentorId), skill_id: Number(selectedSkill.skill_id) }) });
       button.textContent = 'Request sent ✓';
       showToast('Mentorship request saved to PostgreSQL');
-      await loadActivity();
+      await loadActivity(showAllActivity);
     } catch (error) {
       button.disabled = false;
       showToast(error.message);
@@ -76,46 +98,66 @@ function renderMatches() {
   }));
 }
 
-async function selectSkill(skillId) {
-  selectedSkill = skills.find(skill => Number(skill.skill_id) === Number(skillId));
+async function loadMatches() {
   if (!selectedSkill) return;
-  searchInput.value = selectedSkill.skill_name;
-  renderSkills();
-  list.innerHTML = '<div class="empty-state"><b>Finding mentors…</b>PostgreSQL is ranking skills and shared interests.</div>';
+  list.innerHTML = '<div class="empty-state"><b>Finding mentors…</b>PostgreSQL is ranking skill strength and shared interests.</div>';
+  const params = new URLSearchParams({ requester_id: demoUserId, skill_id: selectedSkill.skill_id, min_proficiency: minProficiency, shared_interests_only: sharedInterestsOnly ? '1' : '0' });
   try {
-    matches = await api(`/api/matches?requester_id=${demoUserId}&skill_id=${selectedSkill.skill_id}`);
+    matches = await api(`/api/matches?${params}`);
     renderMatches();
   } catch (error) {
     list.innerHTML = `<div class="empty-state"><b>Could not load matches</b>${escapeHtml(error.message)}</div>`;
   }
 }
 
-async function loadActivity() {
-  const activity = await api(`/api/activity?user_id=${demoUserId}`);
+async function selectSkill(skillId) {
+  selectedSkill = skills.find(skill => Number(skill.skill_id) === Number(skillId));
+  if (!selectedSkill) return;
+  searchInput.value = selectedSkill.skill_name;
+  renderSkills();
+  await loadMatches();
+}
+
+async function loadActivity(expanded = showAllActivity) {
+  showAllActivity = expanded;
+  const limit = expanded ? 50 : 4;
+  const activity = await api(`/api/activity?user_id=${demoUserId}&limit=${limit}`);
   const root = document.querySelector('#activityList');
   if (!activity.length) {
     root.innerHTML = '<div class="empty-state"><b>Your network is getting started</b>Mentorship activity will show here.</div>';
-    return;
+  } else {
+    root.innerHTML = activity.map((item, index) => {
+      const verb = item.direction === 'sent' ? 'You sent a request to' : 'You received a request from';
+      const state = item.status === 'accepted' ? 'accepted' : item.status === 'pending' ? 'pending' : item.status;
+      return `<div class="activity-item"><span class="activity-avatar ${['ava-peach','ava-blue','ava-lilac','ava-green'][index % 4]}">${initials(item.other_user)}</span><div><p><strong>${escapeHtml(item.other_user)}</strong> · ${verb} <span class="activity-state">${escapeHtml(state)}</span></p><small>${escapeHtml(item.skill_name)} · ${new Date(item.requested_at).toLocaleDateString()}</small></div>${item.status === 'accepted' ? '<span class="activity-check">✓</span>' : ''}</div>`;
+    }).join('');
   }
-  root.innerHTML = activity.map((item, index) => {
-    const verb = item.direction === 'sent' ? 'You sent a request to' : 'You received a request from';
-    const state = item.status === 'accepted' ? 'accepted' : item.status === 'pending' ? 'pending' : item.status;
-    return `<div class="activity-item"><span class="activity-avatar ${['ava-peach','ava-blue','ava-lilac','ava-green'][index % 4]}">${initials(item.other_user)}</span><div><p><strong>${escapeHtml(item.other_user)}</strong> · ${verb} <span class="activity-state">${escapeHtml(state)}</span></p><small>${escapeHtml(item.skill_name)} · ${new Date(item.requested_at).toLocaleDateString()}</small></div>${item.status === 'accepted' ? '<span class="activity-check">✓</span>' : ''}</div>`;
-  }).join('');
+  document.querySelector('#allActivity').textContent = expanded ? 'Show recent activity ↑' : 'See all activity →';
 }
 
-async function loadProfile() {
-  const profile = await api(`/api/profile?user_id=${demoUserId}`);
-  const nameParts = profile.display_name.split(/\s+/);
-  const greeting = nameParts[0];
-  const shortName = nameParts.slice(0, 2).join(' ');
-  document.querySelector('#greetingName').textContent = greeting;
-  document.querySelector('#profileName').textContent = shortName;
-  document.querySelector('#profileHeadline').textContent = profile.headline;
-  document.querySelectorAll('.avatar-me').forEach(avatar => avatar.textContent = initials(profile.display_name));
-  document.querySelector('#skillCount').textContent = profile.skill_count;
-  document.querySelector('#connectionCount').textContent = profile.connection_count;
-  document.querySelector('#connectionProgress').style.width = `${Math.min(100, Number(profile.connection_count) * 12)}%`;
+async function loadNetwork() {
+  const rows = await api(`/api/network?user_id=${demoUserId}`);
+  const root = document.querySelector('#networkList');
+  if (!rows.length) {
+    root.innerHTML = '<div class="empty-state"><b>No connections yet</b>Send an intro request to start building your network.</div>';
+  } else {
+    root.innerHTML = rows.map((person, index) => `<div class="network-person"><span class="avatar ${['ava-peach','ava-lilac','ava-blue','ava-green'][index % 4]}">${initials(person.display_name)}</span><div><strong>${escapeHtml(person.display_name)}</strong><small>${escapeHtml(person.headline)} · ${escapeHtml(person.location)}</small></div><span class="status-pill ${escapeHtml(person.status)}">${escapeHtml(person.status)}</span></div>`).join('');
+  }
+  networkDialog.showModal();
+}
+
+function openProfileDialog() {
+  if (!currentProfile) return;
+  document.querySelector('#profileDisplayName').value = currentProfile.display_name;
+  document.querySelector('#profileHeadlineInput').value = currentProfile.headline;
+  document.querySelector('#profileLocationInput').value = currentProfile.location;
+  profileDialog.showModal();
+}
+
+function openSkillDialog() {
+  if (!skills.length) return;
+  document.querySelector('#addSkillSelect').value = selectedSkill?.skill_id || skills[0].skill_id;
+  skillDialog.showModal();
 }
 
 async function start() {
@@ -125,16 +167,9 @@ async function start() {
     ]);
     const demandById = new Map(demand.map(row => [Number(row.skill_id), Number(row.request_count)]));
     skills = catalog.map(skill => ({ ...skill, request_count: demandById.get(Number(skill.skill_id)) || 0 }));
-    const nameParts = profile.display_name.split(/\s+/);
-    document.querySelector('#greetingName').textContent = nameParts[0];
-    document.querySelector('#profileName').textContent = nameParts.slice(0, 2).join(' ');
-    document.querySelector('#profileHeadline').textContent = profile.headline;
-    document.querySelectorAll('.avatar-me').forEach(avatar => avatar.textContent = initials(profile.display_name));
-    document.querySelector('#skillCount').textContent = profile.skill_count;
-    document.querySelector('#connectionCount').textContent = profile.connection_count;
-    document.querySelector('#connectionProgress').style.width = `${Math.min(100, Number(profile.connection_count) * 12)}%`;
+    renderProfile(profile);
     renderSkills();
-    await Promise.all([selectSkill(selectedSkill.skill_id), loadActivity()]);
+    await Promise.all([loadMatches(), loadActivity()]);
   } catch (error) {
     list.innerHTML = `<div class="empty-state"><b>ConnectIQ could not reach PostgreSQL</b>${escapeHtml(error.message)}<br>Start the app with <code>docker compose up</code>, then refresh.</div>`;
     showToast('Database connection unavailable');
@@ -168,9 +203,11 @@ searchInput.addEventListener('keydown', event => {
 
 document.querySelector('#searchButton').addEventListener('click', () => {
   const search = searchInput.value.trim().toLowerCase();
-  const result = skills.find(skill => skill.skill_name.toLowerCase() === search) || selectedSkill;
+  const result = search
+    ? skills.find(skill => skill.skill_name.toLowerCase() === search) || skills.find(skill => skill.skill_name.toLowerCase().includes(search))
+    : selectedSkill;
   if (result) selectSkill(result.skill_id);
-  else showToast('Choose a skill from the catalog first');
+  else showToast('No skill in the catalog matches that search');
 });
 document.querySelector('#viewAll').addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach(item => item.classList.remove('active'));
@@ -178,9 +215,80 @@ document.querySelector('#viewAll').addEventListener('click', () => {
   activeFilter = 'all';
   renderMatches();
 });
-document.querySelector('#filters').addEventListener('click', () => showToast('Matches are ranked in PostgreSQL by skill proficiency and shared interests'));
-document.querySelector('#editProfile').addEventListener('click', () => showToast('Demo profile is seeded as user 1 in PostgreSQL'));
-document.querySelector('#allActivity').addEventListener('click', () => showToast('Activity is read directly from mentorship_requests'));
-document.querySelector('#addSkills').addEventListener('click', event => { event.preventDefault(); showToast('Edit user_skills in PostgreSQL to change this demo profile'); });
+document.querySelector('#filters').addEventListener('click', () => {
+  document.querySelector('#minimumProficiency').value = String(minProficiency);
+  document.querySelector('#sharedInterestFilter').checked = sharedInterestsOnly;
+  filterDialog.showModal();
+});
+document.querySelector('#filterForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  minProficiency = Number(document.querySelector('#minimumProficiency').value);
+  sharedInterestsOnly = document.querySelector('#sharedInterestFilter').checked;
+  filterDialog.close();
+  await loadMatches();
+  showToast(`Filters applied · proficiency ${minProficiency}+${sharedInterestsOnly ? ' · shared interest' : ''}`);
+});
+
+document.querySelector('#profileForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const payload = {
+    user_id: demoUserId,
+    display_name: document.querySelector('#profileDisplayName').value.trim(),
+    headline: document.querySelector('#profileHeadlineInput').value.trim(),
+    location: document.querySelector('#profileLocationInput').value.trim()
+  };
+  try {
+    const updated = await api('/api/profile', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+    renderProfile({ ...currentProfile, ...updated });
+    profileDialog.close();
+    showToast('Profile saved to PostgreSQL');
+  } catch (error) { showToast(error.message); }
+});
+
+document.querySelector('#skillForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const payload = {
+    user_id: demoUserId,
+    skill_id: Number(document.querySelector('#addSkillSelect').value),
+    proficiency: Number(document.querySelector('#addSkillProficiency').value),
+    years_experience: Number(document.querySelector('#addSkillYears').value),
+    is_mentor: document.querySelector('#addSkillMentor').checked
+  };
+  try {
+    const saved = await api('/api/user-skills', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+    currentProfile = await api(`/api/profile?user_id=${demoUserId}`);
+    renderProfile(currentProfile);
+    selectedSkill = skills.find(skill => Number(skill.skill_id) === Number(saved.skill_id)) || selectedSkill;
+    skillDialog.close();
+    renderSkills();
+    await loadMatches();
+    showToast('Skill saved to your profile');
+  } catch (error) { showToast(error.message); }
+});
+
+document.querySelector('#networkNav').addEventListener('click', async event => {
+  event.preventDefault();
+  try { await loadNetwork(); } catch (error) { showToast(error.message); }
+});
+document.querySelector('#profileMenu').addEventListener('click', openProfileDialog);
+document.querySelector('#editProfile').addEventListener('click', openProfileDialog);
+document.querySelector('#notificationsButton').addEventListener('click', async () => {
+  try {
+    await loadActivity(true);
+    document.querySelector('#requests').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast('Showing your latest mentorship activity');
+  } catch (error) { showToast(error.message); }
+});
+document.querySelector('#allActivity').addEventListener('click', async () => {
+  try { await loadActivity(!showAllActivity); }
+  catch (error) { showToast(error.message); }
+});
+document.querySelector('#activityMenu').addEventListener('click', async () => {
+  try { await loadActivity(true); showToast('Showing all recent requests'); }
+  catch (error) { showToast(error.message); }
+});
+document.querySelector('#addSkills').addEventListener('click', event => { event.preventDefault(); openSkillDialog(); });
+document.querySelector('#bannerArrow').addEventListener('click', () => document.querySelector('#skillSearch').focus());
+document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => document.querySelector(`#${button.dataset.close}`).close()));
 
 start();

@@ -47,6 +47,31 @@ async function handleApi(request, response, url) {
     return sendJson(response, 200, rows);
   }
 
+  if (request.method === 'POST' && url.pathname === '/api/user-skills') {
+    const body = await readBody(request);
+    const userId = Number(body.user_id || 1);
+    const skillId = Number(body.skill_id);
+    const proficiency = Number(body.proficiency);
+    const yearsExperience = Number(body.years_experience);
+    const isMentor = body.is_mentor === true;
+    if (userId !== 1 || !Number.isInteger(skillId) || skillId < 1) return sendJson(response, 400, { error: 'This demo can update sample user 1 with a valid skill ID.' });
+    if (!Number.isInteger(proficiency) || proficiency < 1 || proficiency > 5) return sendJson(response, 400, { error: 'Proficiency must be from 1 to 5.' });
+    if (!Number.isInteger(yearsExperience) || yearsExperience < 0 || yearsExperience > 50) return sendJson(response, 400, { error: 'Years of experience must be from 0 to 50.' });
+    const { rows } = await pool.query(
+      `INSERT INTO user_skills(user_id, skill_id, proficiency, years_experience, is_mentor)
+       SELECT $1, $2, $3, $4, $5
+        WHERE EXISTS (SELECT 1 FROM users WHERE user_id = $1 AND is_active)
+          AND EXISTS (SELECT 1 FROM skills WHERE skill_id = $2)
+       ON CONFLICT (user_id, skill_id) DO UPDATE
+         SET proficiency = EXCLUDED.proficiency,
+             years_experience = EXCLUDED.years_experience,
+             is_mentor = EXCLUDED.is_mentor
+       RETURNING user_id, skill_id, proficiency, years_experience, is_mentor`,
+      [userId, skillId, proficiency, yearsExperience, isMentor]);
+    if (!rows[0]) return sendJson(response, 404, { error: 'Active profile or skill was not found.' });
+    return sendJson(response, 200, rows[0]);
+  }
+
   if (request.method === 'GET' && url.pathname === '/api/profile') {
     const userId = Number(url.searchParams.get('user_id') || 1);
     if (!Number.isInteger(userId) || userId < 1) return sendJson(response, 400, { error: 'user_id must be a positive integer.' });
@@ -59,17 +84,37 @@ async function handleApi(request, response, url) {
     return sendJson(response, 200, rows[0]);
   }
 
+  if (request.method === 'PATCH' && url.pathname === '/api/profile') {
+    const body = await readBody(request);
+    const userId = Number(body.user_id || 1);
+    const displayName = typeof body.display_name === 'string' ? body.display_name.trim() : '';
+    const headline = typeof body.headline === 'string' ? body.headline.trim() : '';
+    const location = typeof body.location === 'string' ? body.location.trim() : '';
+    if (!Number.isInteger(userId) || userId !== 1) return sendJson(response, 400, { error: 'This demo can update only sample user 1.' });
+    if (displayName.length < 2 || displayName.length > 100) return sendJson(response, 400, { error: 'Name must be between 2 and 100 characters.' });
+    if (headline.length < 3 || headline.length > 160) return sendJson(response, 400, { error: 'Headline must be between 3 and 160 characters.' });
+    if (location.length < 2 || location.length > 100) return sendJson(response, 400, { error: 'Location must be between 2 and 100 characters.' });
+    const { rows } = await pool.query(
+      `UPDATE users SET display_name = $1, headline = $2, location = $3
+        WHERE user_id = $4 AND is_active
+        RETURNING user_id, display_name, headline, location`, [displayName, headline, location, userId]);
+    if (!rows[0]) return sendJson(response, 404, { error: 'Active profile not found.' });
+    return sendJson(response, 200, rows[0]);
+  }
+
   if (request.method === 'GET' && url.pathname === '/api/matches') {
     const requesterId = Number(url.searchParams.get('requester_id') || 1);
     const skillId = Number(url.searchParams.get('skill_id') || 1);
-    if (![requesterId, skillId].every(Number.isInteger) || requesterId < 1 || skillId < 1) {
-      return sendJson(response, 400, { error: 'requester_id and skill_id must be positive integers.' });
+    const minimumProficiency = Number(url.searchParams.get('min_proficiency') || 3);
+    const sharedInterestsOnly = url.searchParams.get('shared_interests_only') === '1';
+    if (![requesterId, skillId].every(Number.isInteger) || requesterId < 1 || skillId < 1 || !Number.isInteger(minimumProficiency) || minimumProficiency < 1 || minimumProficiency > 5) {
+      return sendJson(response, 400, { error: 'User and skill IDs must be positive integers; min_proficiency must be 1–5.' });
     }
     const { rows } = await pool.query(
       `SELECT fm.candidate_id, fm.candidate_name, fm.proficiency, fm.shared_interests, fm.match_score,
               u.headline, u.location, us.years_experience,
               coalesce(shared.names, '') AS shared_topics
-         FROM find_skill_matches($1, $2, 3) fm
+         FROM find_skill_matches($1, $2, $3) fm
          JOIN users u ON u.user_id = fm.candidate_id
          JOIN user_skills us ON us.user_id = fm.candidate_id AND us.skill_id = $2
          LEFT JOIN LATERAL (
@@ -79,14 +124,32 @@ async function handleApi(request, response, url) {
              JOIN interests i USING (interest_id)
             WHERE candidate_interest.user_id = fm.candidate_id AND requester_interest.user_id = $1
          ) shared ON true
+        WHERE NOT $4::boolean OR fm.shared_interests > 0
         ORDER BY fm.match_score DESC, fm.proficiency DESC, fm.candidate_id
-        LIMIT 12`, [requesterId, skillId]);
+        LIMIT 12`, [requesterId, skillId, minimumProficiency, sharedInterestsOnly]);
+    return sendJson(response, 200, rows);
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/network') {
+    const userId = Number(url.searchParams.get('user_id') || 1);
+    if (!Number.isInteger(userId) || userId < 1) return sendJson(response, 400, { error: 'user_id must be a positive integer.' });
+    const { rows } = await pool.query(
+      `SELECT c.connection_id, c.status, c.created_at,
+              other_user.user_id AS other_user_id, other_user.display_name, other_user.headline, other_user.location
+         FROM connections c
+         JOIN users other_user ON other_user.user_id = CASE WHEN c.user_low_id = $1 THEN c.user_high_id ELSE c.user_low_id END
+        WHERE $1 IN (c.user_low_id, c.user_high_id)
+        ORDER BY CASE c.status WHEN 'accepted' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END,
+                 other_user.display_name
+        LIMIT 50`, [userId]);
     return sendJson(response, 200, rows);
   }
 
   if (request.method === 'GET' && url.pathname === '/api/activity') {
     const userId = Number(url.searchParams.get('user_id') || 1);
     if (!Number.isInteger(userId) || userId < 1) return sendJson(response, 400, { error: 'user_id must be a positive integer.' });
+    const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') || 4)));
+    if (!Number.isInteger(limit)) return sendJson(response, 400, { error: 'limit must be an integer from 1 to 50.' });
     const { rows } = await pool.query(
       `SELECT mr.request_id, mr.status, mr.requested_at,
               s.skill_name,
@@ -97,7 +160,7 @@ async function handleApi(request, response, url) {
          JOIN users other_user ON other_user.user_id = CASE WHEN mr.requester_id = $1 THEN mr.mentor_id ELSE mr.requester_id END
         WHERE mr.requester_id = $1 OR mr.mentor_id = $1
         ORDER BY mr.requested_at DESC, mr.request_id DESC
-        LIMIT 4`, [userId]);
+        LIMIT $2`, [userId, limit]);
     return sendJson(response, 200, rows);
   }
 

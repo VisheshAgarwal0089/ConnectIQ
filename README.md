@@ -30,12 +30,14 @@ Open [http://localhost:3000](http://localhost:3000). Change `USER` and `PASSWORD
 
 ## What the demo does
 
-- Loads the signed-in demo profile (seed user 1), profile skills, connection count, and recent mentorship requests from PostgreSQL.
+- Loads the demo profile (seed user 1), profile skills, connection count, and recent mentorship requests from PostgreSQL.
 - Populates skill chips from the database and shows popular skills using request demand.
 - Calls `find_skill_matches()` for mentor discovery. SQL filters active mentors by proficiency, excludes the requester and already accepted connections, and scores proficiency plus shared interests.
+- Applies minimum proficiency and shared-interest filters to the database query, and toggles the six highest-ranked matches.
 - Displays the score and common interests returned by SQL.
 - Sends mentorship requests through the API and persists them in `mentorship_requests`; a duplicate pending request is reported instead of inserted.
-- Shows status-aware request activity from the database.
+- Edits the demo profile and adds or updates skills through PostgreSQL-backed forms.
+- Opens the real connection list and expands request activity from database rows.
 
 This is an interview/demo app, not a production service. It uses demo user ID 1 and has no authentication, authorization, rate limiting, or private user data. Do not expose it publicly with real user records.
 
@@ -45,10 +47,13 @@ This is an interview/demo app, not a production service. It uses demo user ID 1 
 | --- | --- |
 | `GET /api/health` | Check API and database connectivity |
 | `GET /api/profile?user_id=1` | Profile and engagement counts |
+| `PATCH /api/profile` | Update the demo profile's name, headline, and location |
 | `GET /api/skills` | Skill catalog |
+| `POST /api/user-skills` | Add or update demo user skill proficiency, years, and mentor status |
 | `GET /api/demand` | Top skill-demand rows from `v_skill_demand` |
-| `GET /api/matches?requester_id=1&skill_id=17` | Ranked mentor matches and shared interests |
-| `GET /api/activity?user_id=1` | Recent mentorship requests received or sent |
+| `GET /api/matches?requester_id=1&skill_id=17&min_proficiency=4&shared_interests_only=1` | Filtered, ranked mentor matches and shared interests |
+| `GET /api/network?user_id=1` | Connections and their statuses |
+| `GET /api/activity?user_id=1&limit=50` | Recent mentorship requests received or sent; limit is 1–50 |
 | `POST /api/requests` | Insert a pending request for an eligible mentor |
 
 Example request body for `POST /api/requests`:

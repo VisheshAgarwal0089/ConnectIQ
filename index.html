@@ -18,18 +18,18 @@
       <div class="workspace-label">WORKSPACE</div>
       <nav aria-label="Main navigation">
         <a class="nav-item active" href="#discover"><span class="nav-icon">⌕</span>Discover <span class="nav-count">4</span></a>
-        <a class="nav-item" href="#network"><span class="nav-icon">◎</span>My network</a>
+        <a class="nav-item" href="#network" id="networkNav"><span class="nav-icon">◎</span>My network</a>
         <a class="nav-item" href="#requests"><span class="nav-icon">↗</span>Requests <span class="notification-dot"></span></a>
         <a class="nav-item" href="#insights"><span class="nav-icon">▥</span>Insights</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="help-card"><div class="help-icon">✳</div><strong>Make your next move</strong><p>Find a mentor who’s been where you want to go.</p><a href="#discover">Explore mentors <span>→</span></a></div>
-      <button class="profile-menu" aria-label="Profile menu"><span class="avatar avatar-me">ME</span><span class="profile-copy"><strong id="profileName">ConnectIQ member</strong><small id="profileHeadline">Loading profile…</small></span><span class="more">···</span></button>
+      <button class="profile-menu" id="profileMenu" aria-label="Open profile editor"><span class="avatar avatar-me">ME</span><span class="profile-copy"><strong id="profileName">ConnectIQ member</strong><small id="profileHeadline">Loading profile…</small></span><span class="more">···</span></button>
       </div>
     </aside>
 
     <main id="top" class="main-content">
-      <header class="topbar"><div class="mobile-brand">connect<span>iq</span></div><div class="crumb">Workspace <span>/</span> <strong>Discover</strong></div><div class="top-actions"><button class="icon-button" aria-label="Notifications">♧<i></i></button><span class="avatar avatar-me small">VA</span></div></header>
+      <header class="topbar"><div class="mobile-brand">connect<span>iq</span></div><div class="crumb">Workspace <span>/</span> <strong>Discover</strong></div><div class="top-actions"><button class="icon-button" id="notificationsButton" aria-label="Show notifications">♧<i></i></button><span class="avatar avatar-me small">VA</span></div></header>
 
       <section class="welcome" id="discover">
         <div><div class="eyebrow"><span class="spark">✳</span> YOUR PROFESSIONAL COMMUNITY</div><h1>Good morning, <span id="greetingName">Member</span> <span class="wave">✦</span></h1><p class="welcome-sub">The right conversation can change everything. Let’s find yours.</p></div>
@@ -49,20 +49,55 @@
           <div class="match-toolbar"><div class="match-tabs"><button class="tab active" data-filter="all">For you <span id="matchTabCount">—</span></button><button class="tab" data-filter="top">Top matches</button></div><button class="filter-button" id="filters"><span>☷</span> SQL ranked <b>PG</b></button></div>
           <div class="people-list" id="peopleList" aria-live="polite"></div>
 
-          <section class="insight-banner" id="insights"><div class="insight-symbol">✳</div><div><div class="eyebrow">HOW MATCHING WORKS</div><h3>Skill strength opens the door.</h3><p>PostgreSQL ranks mentors using <strong>proficiency and shared interests.</strong></p></div><button class="banner-arrow" aria-label="Browse skill matches" onclick="document.querySelector('#skillSearch').focus()">↗</button></section>
+          <section class="insight-banner" id="insights"><div class="insight-symbol">✳</div><div><div class="eyebrow">HOW MATCHING WORKS</div><h3>Skill strength opens the door.</h3><p>PostgreSQL ranks mentors using <strong>proficiency and shared interests.</strong></p></div><button class="banner-arrow" id="bannerArrow" aria-label="Focus skill search">↗</button></section>
         </div>
 
         <aside class="right-column">
           <section class="search-panel"><div class="section-heading compact"><div><div class="eyebrow">SEARCH YOUR COMMUNITY</div><h2>Find your people</h2></div></div><label class="search-field"><span>⌕</span><input id="skillSearch" type="search" placeholder="Search a skill in PostgreSQL" autocomplete="off"></label><div class="popular-label">IN-DEMAND SKILLS <a href="#discover">SQL-ranked</a></div><div class="skill-chips" id="skillChips"></div><button id="searchButton" class="primary-button">Explore matches <span>→</span></button></section>
 
-          <section class="activity-panel" id="requests"><div class="section-heading compact"><div><div class="eyebrow">YOUR COMMUNITY</div><h2>Recent activity</h2></div><button class="dots" aria-label="More activity">···</button></div><div id="activityList"></div><button class="activity-link" id="allActivity">Activity is loaded from PostgreSQL <span>↗</span></button></section>
+          <section class="activity-panel" id="requests"><div class="section-heading compact"><div><div class="eyebrow">YOUR COMMUNITY</div><h2>Recent activity</h2></div><button class="dots" id="activityMenu" aria-label="Show all activity">···</button></div><div id="activityList"></div><button class="activity-link" id="allActivity">See all activity →</button></section>
 
           <section class="tip-card"><div class="tip-top"><span>✦</span><span>PROFILE TIP</span></div><p>Make your skills stand out</p><small>Add your experience level to help us find even better matches.</small><a href="#top" id="addSkills">Update skills <span>→</span></a><div class="tip-decoration">✳</div></section>
         </aside>
       </section>
-      <footer class="footer"><span>ConnectIQ · Portfolio demo</span><span>Built around what you know — and who you could know.</span><a href="README.md">Project & SQL docs ↗</a></footer>
+      <footer class="footer"><span>ConnectIQ · Portfolio demo</span><span>Built around what you know — and who you could know.</span><a href="https://github.com/VisheshAgarwal0089/ConnectIQ#readme" target="_blank" rel="noreferrer">Project & SQL docs ↗</a></footer>
     </main>
   </div>
+  <dialog class="modal-dialog" id="profileDialog" aria-labelledby="profileDialogTitle">
+    <form id="profileForm">
+      <div class="dialog-heading"><div><div class="eyebrow">YOUR CONNECTIQ PROFILE</div><h2 id="profileDialogTitle">Edit profile</h2></div><button class="dialog-close" type="button" data-close="profileDialog" aria-label="Close profile editor">×</button></div>
+      <label class="form-label">Display name<input id="profileDisplayName" name="display_name" required minlength="2" maxlength="100"></label>
+      <label class="form-label">Headline<input id="profileHeadlineInput" name="headline" required minlength="3" maxlength="160"></label>
+      <label class="form-label">Location<input id="profileLocationInput" name="location" required minlength="2" maxlength="100"></label>
+      <div class="dialog-actions"><button class="outline-button" type="button" data-close="profileDialog">Cancel</button><button class="primary-button" type="submit">Save profile</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal-dialog" id="skillDialog" aria-labelledby="skillDialogTitle">
+    <form id="skillForm">
+      <div class="dialog-heading"><div><div class="eyebrow">GROW YOUR PROFILE</div><h2 id="skillDialogTitle">Add or update a skill</h2></div><button class="dialog-close" type="button" data-close="skillDialog" aria-label="Close skill editor">×</button></div>
+      <label class="form-label">Skill<select id="addSkillSelect" name="skill_id" required></select></label>
+      <label class="form-label">Proficiency<select id="addSkillProficiency" name="proficiency"><option value="1">1 · Learning</option><option value="2">2 · Developing</option><option value="3" selected>3 · Confident</option><option value="4">4 · Advanced</option><option value="5">5 · Expert</option></select></label>
+      <label class="form-label">Years of experience<input id="addSkillYears" name="years_experience" type="number" min="0" max="50" value="1" required></label>
+      <label class="check-label"><input id="addSkillMentor" type="checkbox"> I’m open to mentoring in this skill</label>
+      <div class="dialog-actions"><button class="outline-button" type="button" data-close="skillDialog">Cancel</button><button class="primary-button" type="submit">Save skill</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal-dialog" id="filterDialog" aria-labelledby="filterDialogTitle">
+    <form id="filterForm">
+      <div class="dialog-heading"><div><div class="eyebrow">TUNE YOUR RESULTS</div><h2 id="filterDialogTitle">Match filters</h2></div><button class="dialog-close" type="button" data-close="filterDialog" aria-label="Close match filters">×</button></div>
+      <label class="form-label">Minimum mentor proficiency<select id="minimumProficiency"><option value="3">3 · Confident or higher</option><option value="4">4 · Advanced or expert</option><option value="5">5 · Expert only</option></select></label>
+      <label class="check-label"><input id="sharedInterestFilter" type="checkbox"> Only show people who share an interest with me</label>
+      <div class="dialog-actions"><button class="outline-button" type="button" data-close="filterDialog">Cancel</button><button class="primary-button" type="submit">Apply filters</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal-dialog network-dialog" id="networkDialog" aria-labelledby="networkDialogTitle">
+    <div class="dialog-heading"><div><div class="eyebrow">YOUR PEOPLE</div><h2 id="networkDialogTitle">My network</h2></div><button class="dialog-close" type="button" data-close="networkDialog" aria-label="Close network">×</button></div>
+    <div id="networkList"></div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>

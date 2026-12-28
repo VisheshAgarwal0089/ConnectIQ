@@ -22,7 +22,7 @@ sequenceDiagram
 
 ## Demo flow
 
-The dashboard uses seed user `1` as the requester. Skill catalog and demand chips come from PostgreSQL. Selecting a skill asks the API for matches; the API calls the database function instead of recalculating match scores in JavaScript. The cards show the returned score, requested skill, and common interests. Request submission inserts a pending row, and the activity panel rereads that row from PostgreSQL.
+The dashboard uses seed user `1` as the requester. Skill catalog and demand chips come from PostgreSQL. Selecting a skill asks the API for matches; the API calls the database function instead of recalculating match scores in JavaScript. The filters pass a minimum proficiency and optional shared-interest requirement to SQL. The cards show the returned score, requested skill, and common interests. Request submission inserts a pending row, and the activity panel rereads that row from PostgreSQL. Profile, skill, and connection dialogs use dedicated database-backed routes.
 
 ## Interview talking points
 
