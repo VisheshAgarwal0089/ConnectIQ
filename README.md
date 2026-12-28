@@ -1,57 +1,89 @@
-# ConnectIQ: SQL-First Skill Matching
+# ConnectIQ
 
-ConnectIQ is a PostgreSQL portfolio project for discovering professional mentors and peers from verified skill and interest overlap. The database is the application: normalized tables hold the source of truth, views and functions package common reads, and business questions are answered in SQL.
+**Find the right person to learn from.** ConnectIQ is a PostgreSQL-led mentorship discovery demo. Its responsive dashboard reads profiles, skills, demand, match scores, and request activity from PostgreSQL through a small Node.js API.
 
-## UI preview
+The portfolio focus is the relational model and matching SQL. The API is a thin adapter, and the frontend is a presentation layer; the scoring and reporting logic live in the database.
 
-Open [`index.html`](index.html) in a browser to see the responsive product concept: discovery cards, skill filters, activity, and engagement summaries. The page is a static presentation demo with illustrative profiles and local interactions; it does not connect to PostgreSQL or send real mentorship requests. The database scripts remain the functional core of this portfolio project.
+## Run the full app
+
+Requirements: Docker Desktop with the Linux engine running, plus Docker Compose. From a terminal in the repository folder:
+
+```powershell
+docker compose up --build
+```
+
+Open [http://localhost:3000](http://localhost:3000). The first startup creates a PostgreSQL database, loads the schema and deterministic seed data, installs the Node `pg` driver in the app container, and starts the UI/API. Startup needs an internet connection the first time to download the Docker images and npm package.
+
+Stop the app with `Ctrl+C`. Data persists in a Docker volume. To remove that volume and recreate the sample database from scratch, run `docker compose down -v` before starting it again.
+
+### Run against a local PostgreSQL database
+
+Create an empty PostgreSQL 14+ database, then run `schema/01_schema.sql` followed by `data/02_seed.sql` in pgAdmin or DBeaver. From the project folder, set the database URL and start the API:
+
+```powershell
+npm install
+$env:DATABASE_URL = "postgres://USER:PASSWORD@localhost:5432/connectiq"
+npm start
+```
+
+Open [http://localhost:3000](http://localhost:3000). Change `USER` and `PASSWORD` to match your local database. `npm install` needs internet access to download the PostgreSQL driver.
+
+## What the demo does
+
+- Loads the signed-in demo profile (seed user 1), profile skills, connection count, and recent mentorship requests from PostgreSQL.
+- Populates skill chips from the database and shows popular skills using request demand.
+- Calls `find_skill_matches()` for mentor discovery. SQL filters active mentors by proficiency, excludes the requester and already accepted connections, and scores proficiency plus shared interests.
+- Displays the score and common interests returned by SQL.
+- Sends mentorship requests through the API and persists them in `mentorship_requests`; a duplicate pending request is reported instead of inserted.
+- Shows status-aware request activity from the database.
+
+This is an interview/demo app, not a production service. It uses demo user ID 1 and has no authentication, authorization, rate limiting, or private user data. Do not expose it publicly with real user records.
+
+## API routes
+
+| Method and route | Purpose |
+| --- | --- |
+| `GET /api/health` | Check API and database connectivity |
+| `GET /api/profile?user_id=1` | Profile and engagement counts |
+| `GET /api/skills` | Skill catalog |
+| `GET /api/demand` | Top skill-demand rows from `v_skill_demand` |
+| `GET /api/matches?requester_id=1&skill_id=17` | Ranked mentor matches and shared interests |
+| `GET /api/activity?user_id=1` | Recent mentorship requests received or sent |
+| `POST /api/requests` | Insert a pending request for an eligible mentor |
+
+Example request body for `POST /api/requests`:
+
+```json
+{
+  "requester_id": 1,
+  "mentor_id": 42,
+  "skill_id": 17,
+  "message": "Could we talk about building a product strategy practice?"
+}
+```
 
 ## Project map
 
 | Path | Purpose |
 | --- | --- |
-| `schema/01_schema.sql` | Tables, keys, checks, indexes, views, matching function |
-| `data/02_seed.sql` | Deterministic catalog and generated sample population |
-| `queries/03_business_queries.sql` | Documented discovery, reporting, and graph queries |
-| `optimization/04_explain.sql` | Reproducible `EXPLAIN (ANALYZE, BUFFERS)` examples |
+| `schema/01_schema.sql` | Normalized tables, constraints, indexes, views, matching function |
+| `data/02_seed.sql` | Reproducible sample catalog and population |
+| `queries/03_business_queries.sql` | Business questions and advanced SQL examples |
+| `optimization/04_explain.sql` | `EXPLAIN (ANALYZE, BUFFERS)` examples |
 | `docs/erd.md` | Mermaid ER diagram and design notes |
-| `scripts/validate.ps1` | Disposable PostgreSQL Docker validation runner |
-| `index.html`, `styles.css`, `app.js` | Static responsive product preview |
+| `server.js` | Small Node HTTP API with parameterized PostgreSQL queries |
+| `index.html`, `styles.css`, `app.js` | Responsive dashboard and API client |
+| `docker-compose.yml` | Local app and PostgreSQL orchestration |
+| `scripts/validate.ps1` | Database-only validation runner |
 
-## Setup
+## Data model
 
-Requires PostgreSQL 14+ (or Docker Desktop with its Linux engine running). In pgAdmin or DBeaver, create/connect to an empty database and run the numbered SQL files in order: `schema/01_schema.sql`, `data/02_seed.sql`, then `queries/03_business_queries.sql` as needed. Run the optimization script after loading seed data. Schema and seed scripts are transactional and can be rerun on a clean database.
+Users have many skills and interests through associative tables. Proficiency is stored per user-skill row on a constrained 1–5 scale. Mentorship requests reference requester, mentor, and skill roles. Connections are undirected pairs stored in canonical user-ID order. A partial unique index allows only one pending request per requester, mentor, and skill. Status, date, and proficiency checks protect valid states.
 
-For an isolated Docker check from PowerShell:
+The deterministic seed creates 520 users, 36 skills, 1,560 user-skill relationships, 18 interests, 1,040 user-interest relationships, 260 mentorship requests, and 390 connections. It uses fixed arithmetic, not random functions.
 
-```powershell
-./scripts/validate.ps1
-```
+See the [ER diagram](docs/erd.md) and run the SQL scripts in order for an SQL-only walkthrough. The business queries demonstrate joins, correlated subqueries, `CASE`, `UNION`, CTEs, a recursive network traversal, window functions, views, and indexes.
 
-The script starts a temporary PostgreSQL 16 container, runs schema and seed scripts, executes query assertions, and removes the container on completion. It needs a working Docker engine and may need permission to pull the PostgreSQL image.
+## Validation
 
-## Data model and design
-
-Users have many skills and interests through associative tables. Proficiency is stored per user-skill row, with a constrained 1–5 scale. Mentorship requests reference a requester, a desired mentor, and a skill; connections are undirected pairs stored in canonical user-id order. A unique pair constraint prevents duplicate connections, while a partial unique index permits only one pending request for each requester/mentor/skill combination. Status and date checks keep lifecycle data valid.
-
-Seed generation uses fixed arithmetic and explicit catalogs, with no random functions. It creates 520 users, 36 skills, 1,560 user-skill rows, 18 interests, 1,040 user-interest rows, 260 mentorship requests, and 390 connections. Re-running the seed file replaces data in dependency order and produces the same rows.
-
-## Matching
-
-`find_skill_matches(requester_id, skill_id, minimum_proficiency)` returns candidates who offer the requested skill, excluding the requester and existing connection pairs. Scores combine proficiency (70%) and interest overlap (30%); results include a deterministic tie-break order. Interests are used as a secondary signal and do not substitute for the requested skill. See the query file for common-interest and ranking variants.
-
-## SQL coverage
-
-The examples cover filtering, sorting, aggregates, inner and left joins, a self-join for user pairs, scalar and correlated subqueries, `CASE`, `UNION`, ordinary and recursive CTEs, `RANK`, `DENSE_RANK`, `ROW_NUMBER`, views, a set-returning function, indexes, and `EXPLAIN ANALYZE`.
-
-## ER diagram
-
-See [docs/erd.md](docs/erd.md).
-
-## Sample findings
-
-The seed is deliberately constructed to be useful for repeatable demonstrations: every user has three skills and two interests; each skill has many providers; every mentorship request points to users and a valid skill; and the connection graph contains multiple statuses. Run the queries against PostgreSQL to obtain exact counts and ranked results. This repository does not include hand-entered execution outputs: none have been captured in this environment, so the SQL includes checks rather than fabricated performance or result claims.
-
-## Validation status
-
-The SQL is written for PostgreSQL 14+. Validation could not be run in the authoring environment because neither `psql` nor a running Docker engine was available. Use the included runner or execute the scripts in pgAdmin/DBeaver to validate on your installation.
+Run the database-only assertions with `./scripts/validate.ps1` in PowerShell when Docker Desktop is running. It starts a disposable PostgreSQL container, loads schema and seed files, executes the business-query script, and checks core seed counts and match availability. `optimization/04_explain.sql` is for inspecting plans on your own PostgreSQL version and hardware; performance results depend on that environment.

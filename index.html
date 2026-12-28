@@ -24,7 +24,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="help-card"><div class="help-icon">✳</div><strong>Make your next move</strong><p>Find a mentor who’s been where you want to go.</p><a href="#discover">Explore mentors <span>→</span></a></div>
-        <button class="profile-menu" aria-label="Profile menu"><span class="avatar avatar-me">VA</span><span class="profile-copy"><strong>Vishesh Agarwal</strong><small>Product-minded engineer</small></span><span class="more">···</span></button>
+      <button class="profile-menu" aria-label="Profile menu"><span class="avatar avatar-me">ME</span><span class="profile-copy"><strong id="profileName">ConnectIQ member</strong><small id="profileHeadline">Loading profile…</small></span><span class="more">···</span></button>
       </div>
     </aside>
 
@@ -32,35 +32,35 @@
       <header class="topbar"><div class="mobile-brand">connect<span>iq</span></div><div class="crumb">Workspace <span>/</span> <strong>Discover</strong></div><div class="top-actions"><button class="icon-button" aria-label="Notifications">♧<i></i></button><span class="avatar avatar-me small">VA</span></div></header>
 
       <section class="welcome" id="discover">
-        <div><div class="eyebrow"><span class="spark">✳</span> YOUR PROFESSIONAL COMMUNITY</div><h1>Good morning, Vishesh <span class="wave">✦</span></h1><p class="welcome-sub">The right conversation can change everything. Let’s find yours.</p></div>
+        <div><div class="eyebrow"><span class="spark">✳</span> YOUR PROFESSIONAL COMMUNITY</div><h1>Good morning, <span id="greetingName">Member</span> <span class="wave">✦</span></h1><p class="welcome-sub">The right conversation can change everything. Let’s find yours.</p></div>
         <button class="outline-button" id="editProfile"><span>✎</span> Edit profile</button>
       </section>
 
       <section class="stats-grid" aria-label="Your network overview">
-        <article class="stat-card"><div class="stat-top"><span>Profile reach</span><span class="stat-icon lavender">◉</span></div><strong>248</strong><div class="stat-foot"><span class="up">↗ 18%</span> vs. last month</div><div class="sparkline"><i style="height:31%"></i><i style="height:45%"></i><i style="height:39%"></i><i style="height:58%"></i><i style="height:51%"></i><i style="height:72%"></i><i style="height:66%"></i><i style="height:91%"></i></div></article>
-        <article class="stat-card"><div class="stat-top"><span>Skill matches</span><span class="stat-icon mint">✧</span></div><strong>12</strong><div class="stat-foot"><span class="up">+4 new</span> this week</div><div class="mini-avatars"><span class="avatar ava-lilac">SC</span><span class="avatar ava-peach">JM</span><span class="avatar ava-blue">AK</span><span class="avatar ava-green">+9</span></div></article>
-        <article class="stat-card"><div class="stat-top"><span>Mentorships</span><span class="stat-icon peach">♡</span></div><strong>3 <small class="of">/ 5</small></strong><div class="stat-foot">Your quarterly goal</div><div class="progress-track"><span></span></div></article>
+        <article class="stat-card"><div class="stat-top"><span>Skills on your profile</span><span class="stat-icon lavender">◉</span></div><strong id="skillCount">—</strong><div class="stat-foot">Skills you can share and grow</div><div class="sparkline"><i style="height:31%"></i><i style="height:45%"></i><i style="height:39%"></i><i style="height:58%"></i><i style="height:51%"></i><i style="height:72%"></i><i style="height:66%"></i><i style="height:91%"></i></div></article>
+        <article class="stat-card"><div class="stat-top"><span>Mentor matches</span><span class="stat-icon mint">✧</span></div><strong id="matchCount">—</strong><div class="stat-foot">For your selected skill</div><div class="mini-avatars" id="matchAvatars"></div></article>
+        <article class="stat-card"><div class="stat-top"><span>Connections</span><span class="stat-icon peach">♡</span></div><strong id="connectionCount">—</strong><div class="stat-foot">Accepted and pending connections</div><div class="progress-track"><span id="connectionProgress"></span></div></article>
       </section>
 
       <section class="content-grid">
         <div class="primary-column">
           <div class="section-heading"><div><div class="eyebrow">CURATED FOR YOU</div><h2>People worth meeting <span class="spark">✳</span></h2><p>Based on your skills, interests, and goals</p></div><button class="text-button" id="viewAll">View all <span>→</span></button></div>
 
-          <div class="match-toolbar"><div class="match-tabs"><button class="tab active" data-filter="all">For you <span>4</span></button><button class="tab" data-filter="mentor">Mentors</button><button class="tab" data-filter="peer">Peers</button></div><button class="filter-button" id="filters"><span>☷</span> Filters <b>2</b></button></div>
+          <div class="match-toolbar"><div class="match-tabs"><button class="tab active" data-filter="all">For you <span id="matchTabCount">—</span></button><button class="tab" data-filter="top">Top matches</button></div><button class="filter-button" id="filters"><span>☷</span> SQL ranked <b>PG</b></button></div>
           <div class="people-list" id="peopleList" aria-live="polite"></div>
 
-          <section class="insight-banner" id="insights"><div class="insight-symbol">✳</div><div><div class="eyebrow">A LITTLE INSIGHT</div><h3>Your network grows when you do.</h3><p>Members who add 3 or more skills get <strong>2.4× more relevant introductions.</strong></p></div><button class="banner-arrow" aria-label="View profile tips">↗</button></section>
+          <section class="insight-banner" id="insights"><div class="insight-symbol">✳</div><div><div class="eyebrow">HOW MATCHING WORKS</div><h3>Skill strength opens the door.</h3><p>PostgreSQL ranks mentors using <strong>proficiency and shared interests.</strong></p></div><button class="banner-arrow" aria-label="Browse skill matches" onclick="document.querySelector('#skillSearch').focus()">↗</button></section>
         </div>
 
         <aside class="right-column">
-          <section class="search-panel"><div class="section-heading compact"><div><div class="eyebrow">SEARCH YOUR COMMUNITY</div><h2>Find your people</h2></div></div><label class="search-field"><span>⌕</span><input id="skillSearch" type="search" placeholder="Try “data science”" autocomplete="off"></label><div class="popular-label">POPULAR SKILLS <a href="#discover">See all</a></div><div class="skill-chips"><button class="skill-chip selected" data-skill="Product strategy">Product strategy</button><button class="skill-chip" data-skill="Data science">Data science</button><button class="skill-chip" data-skill="Leadership">Leadership</button><button class="skill-chip" data-skill="UX design">UX design</button></div><button id="searchButton" class="primary-button">Explore matches <span>→</span></button></section>
+          <section class="search-panel"><div class="section-heading compact"><div><div class="eyebrow">SEARCH YOUR COMMUNITY</div><h2>Find your people</h2></div></div><label class="search-field"><span>⌕</span><input id="skillSearch" type="search" placeholder="Search a skill in PostgreSQL" autocomplete="off"></label><div class="popular-label">IN-DEMAND SKILLS <a href="#discover">SQL-ranked</a></div><div class="skill-chips" id="skillChips"></div><button id="searchButton" class="primary-button">Explore matches <span>→</span></button></section>
 
-          <section class="activity-panel" id="requests"><div class="section-heading compact"><div><div class="eyebrow">YOUR COMMUNITY</div><h2>Recent activity</h2></div><button class="dots" aria-label="More activity">···</button></div><div class="activity-item"><span class="activity-avatar ava-peach">JM</span><div><p><strong>Jordan Miller</strong> accepted your mentorship request</p><small>2 hours ago · Product strategy</small></div><span class="activity-check">✓</span></div><div class="activity-item"><span class="activity-avatar ava-blue">AK</span><div><p><strong>Alex Kim</strong> viewed your profile</p><small>Yesterday · 3:42 PM</small></div></div><div class="activity-item"><span class="activity-avatar ava-lilac">SC</span><div><p><strong>Sam Chen</strong> shared a skill with you</p><small>Yesterday · Data visualization</small></div></div><button class="activity-link" id="allActivity">See all activity <span>→</span></button></section>
+          <section class="activity-panel" id="requests"><div class="section-heading compact"><div><div class="eyebrow">YOUR COMMUNITY</div><h2>Recent activity</h2></div><button class="dots" aria-label="More activity">···</button></div><div id="activityList"></div><button class="activity-link" id="allActivity">Activity is loaded from PostgreSQL <span>↗</span></button></section>
 
           <section class="tip-card"><div class="tip-top"><span>✦</span><span>PROFILE TIP</span></div><p>Make your skills stand out</p><small>Add your experience level to help us find even better matches.</small><a href="#top" id="addSkills">Update skills <span>→</span></a><div class="tip-decoration">✳</div></section>
         </aside>
       </section>
-      <footer class="footer"><span>© 2025 ConnectIQ</span><span>Built around what you know — and who you could know.</span><a href="README.md">Project & SQL docs ↗</a></footer>
+      <footer class="footer"><span>ConnectIQ · Portfolio demo</span><span>Built around what you know — and who you could know.</span><a href="README.md">Project & SQL docs ↗</a></footer>
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

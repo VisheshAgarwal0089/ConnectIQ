@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: connectiq
+      POSTGRES_USER: connectiq
+      POSTGRES_PASSWORD: connectiq
+    ports:
+      - "5432:5432"
+    volumes:
+      - connectiq-data:/var/lib/postgresql/data
+      - ./schema/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./data/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U connectiq -d connectiq"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install --omit=dev && npm start"
+    environment:
+      DATABASE_URL: postgres://connectiq:connectiq@db:5432/connectiq
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - connectiq-node-modules:/app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  connectiq-data:
+  connectiq-node-modules:

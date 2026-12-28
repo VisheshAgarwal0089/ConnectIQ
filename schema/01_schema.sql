@@ -2,7 +2,7 @@ BEGIN;
 
 DROP VIEW IF EXISTS v_user_engagement;
 DROP VIEW IF EXISTS v_skill_demand;
-DROP FUNCTION IF EXISTS find_skill_matches(bigint, bigint, smallint);
+DROP FUNCTION IF EXISTS find_skill_matches(bigint, bigint, integer);
 DROP TABLE IF EXISTS connections, mentorship_requests, user_interests, interests, user_skills, skills, users CASCADE;
 
 CREATE TABLE users (
@@ -90,7 +90,7 @@ SELECT u.user_id, u.display_name,
        count(DISTINCT ui.interest_id)::bigint AS interest_count,
        count(DISTINCT mr_out.request_id)::bigint AS requests_sent,
        count(DISTINCT mr_in.request_id)::bigint AS requests_received,
-       count(DISTINCT c.connection_id)::bigint AS connection_count
+       count(DISTINCT c.connection_id) FILTER (WHERE c.status IN ('pending','accepted'))::bigint AS connection_count
 FROM users u
 LEFT JOIN user_skills us ON us.user_id = u.user_id
 LEFT JOIN user_interests ui ON ui.user_id = u.user_id
@@ -124,6 +124,7 @@ LANGUAGE sql STABLE AS $$
     LEFT JOIN candidate_overlap co ON co.user_id = u.user_id
     WHERE us.skill_id = p_skill_id
       AND us.proficiency >= p_minimum_proficiency
+      AND us.is_mentor
       AND us.user_id <> p_requester_id
       AND NOT EXISTS (
           SELECT 1 FROM connections c
