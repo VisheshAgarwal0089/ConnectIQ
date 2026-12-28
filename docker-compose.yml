@@ -20,7 +20,7 @@ services:
   app:
     image: node:22-alpine
     working_dir: /app
-    command: sh -c "npm install --omit=dev && npm start"
+    command: sh -c "npm ci --omit=dev && npm start"
     environment:
       DATABASE_URL: postgres://connectiq:connectiq@db:5432/connectiq
       PORT: 3000

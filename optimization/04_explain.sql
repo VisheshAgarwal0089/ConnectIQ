@@ -15,7 +15,7 @@ LIMIT 20;
 EXPLAIN (ANALYZE, BUFFERS, VERBOSE)
 SELECT requester_id, count(*)
 FROM mentorship_requests
-WHERE mentor_id = 25 AND status = 'accepted'
+WHERE mentor_id = 2 AND status = 'accepted'
 GROUP BY requester_id;
 
 -- Index rationale: ix_user_skills_mentor matches skill_id/proficiency filtering for mentor discovery;

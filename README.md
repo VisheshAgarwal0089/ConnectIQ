@@ -12,21 +12,21 @@ Requirements: Docker Desktop with the Linux engine running, plus Docker Compose.
 docker compose up --build
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The first startup creates a PostgreSQL database, loads the schema and deterministic seed data, installs the Node `pg` driver in the app container, and starts the UI/API. Startup needs an internet connection the first time to download the Docker images and npm package.
+Open [http://localhost:3000](http://localhost:3000). The first startup creates a PostgreSQL database, loads the schema and deterministic seed data, installs the locked Node dependencies in the app container, and starts the UI/API. Startup needs an internet connection the first time to download the Docker images and npm package. The command runs attached; stop it with `Ctrl+C`. Add `-d` to run in the background and stop it with `docker compose down`.
 
-Stop the app with `Ctrl+C`. Data persists in a Docker volume. To remove that volume and recreate the sample database from scratch, run `docker compose down -v` before starting it again.
+Data persists in a Docker volume. To remove that volume and recreate the sample database from scratch, run `docker compose down -v` before starting it again.
 
 ### Run against a local PostgreSQL database
 
 Create an empty PostgreSQL 14+ database, then run `schema/01_schema.sql` followed by `data/02_seed.sql` in pgAdmin or DBeaver. From the project folder, set the database URL and start the API:
 
 ```powershell
-npm install
+npm ci
 $env:DATABASE_URL = "postgres://USER:PASSWORD@localhost:5432/connectiq"
 npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Change `USER` and `PASSWORD` to match your local database. `npm install` needs internet access to download the PostgreSQL driver.
+Open [http://localhost:3000](http://localhost:3000). Change `USER` and `PASSWORD` to match your local database. `npm ci` needs internet access to download the locked PostgreSQL driver.
 
 ## What the demo does
 
@@ -72,6 +72,7 @@ Example request body for `POST /api/requests`:
 | `optimization/04_explain.sql` | `EXPLAIN (ANALYZE, BUFFERS)` examples |
 | `docs/erd.md` | Mermaid ER diagram and design notes |
 | `server.js` | Small Node HTTP API with parameterized PostgreSQL queries |
+| `package.json`, `package-lock.json` | Locked Node API dependency and start command |
 | `index.html`, `styles.css`, `app.js` | Responsive dashboard and API client |
 | `docker-compose.yml` | Local app and PostgreSQL orchestration |
 | `scripts/validate.ps1` | Database-only validation runner |
@@ -86,4 +87,6 @@ See the [ER diagram](docs/erd.md) and run the SQL scripts in order for an SQL-on
 
 ## Validation
 
-Run the database-only assertions with `./scripts/validate.ps1` in PowerShell when Docker Desktop is running. It starts a disposable PostgreSQL container, loads schema and seed files, executes the business-query script, and checks core seed counts and match availability. `optimization/04_explain.sql` is for inspecting plans on your own PostgreSQL version and hardware; performance results depend on that environment.
+Run the database-only assertions with `./scripts/validate.ps1` in PowerShell when Docker Desktop is running. It starts a disposable PostgreSQL container, waits for initialization to finish, loads schema and seed files, executes the complete business-query and `EXPLAIN ANALYZE` scripts, checks core seed counts and match availability, then removes the disposable container.
+
+The local Docker flow was run successfully with PostgreSQL 16.16. `/api/health` returned `{"status":"ok","database":"connected"}`; user 1 returned 3 skills and 2 interests; Product Strategy returned 12 mentor matches; and a posted mentorship request returned `pending` and appeared in `/api/activity`. The validation runner completed every business query, both `EXPLAIN ANALYZE` statements, and its count/match assertions. These are local demo checks, not production performance claims. `optimization/04_explain.sql` is for inspecting plans on your own PostgreSQL version and hardware.
